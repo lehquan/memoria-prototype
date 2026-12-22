@@ -25,6 +25,17 @@
   --header-h:69px;
   --header-gap:14px;
   --header-offset:calc(var(--header-h) + var(--header-gap));
+  /* The one centred content container (header, sections, footer):
+     max width plus fluid side padding. The Featured Story hero
+     reuses these exact values — its copy sits in a .wrap, so the
+     text's left edge is the logo's left edge at every width, and
+     its caption's right edge is the header container's right edge.
+     --container-inset is that same left inset as a length, used
+     only to size the hero copy column clear of the illustration. */
+  --container-max:1440px;
+  --container-pad:clamp(20px,4vw,56px);
+  --container-inset:max(var(--container-pad),
+    calc((100vw - var(--container-max)) / 2 + var(--container-pad)));
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -40,7 +51,7 @@ button{font:inherit;cursor:pointer;min-height:36px}
 input,select,textarea{font:inherit}
 a{color:inherit}
 img{display:block;max-width:100%}
-.wrap{max-width:1440px;margin:0 auto;padding:0 clamp(20px,4vw,56px)}
+.wrap{max-width:var(--container-max);margin:0 auto;padding:0 var(--container-pad)}
 
 /* ---------- background illustration ---------- */
 /* Original painterly plate: Đông Sơn drum motifs in the corners, river-delta
@@ -182,14 +193,47 @@ nav.main + .header-tools{margin-left:0}
    the base .hero classes, is untouched. Copy and image come from
    the FEATURED_STORY config in the script; swapping the featured
    event later needs no layout change. */
-.hero.hero-featured{grid-template-columns:minmax(0,45%) minmax(0,55%);min-height:600px}
-.hero-featured .hero-right{clip-path:polygon(9% 0,100% 0,100% 100%,0 100%);min-height:0}
+.hero.hero-featured{position:relative;grid-template-columns:minmax(0,45%) minmax(0,55%);min-height:600px}
+/* Ivory veil over the fixed Đông Sơn drum plate, hero only: a 35%
+   ivory wash cuts the pattern's strength behind the hero text by
+   roughly a third (the plate itself, and every other section, is
+   untouched), fading out at the hero's foot so no hard seam shows
+   against the sections below. z-index:-1 keeps it behind the copy
+   and illustration (mobile copy is display:contents) while main's
+   stacking context keeps it above the fixed plate. */
+.hero-featured::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(246,240,228,.35),
+    rgba(246,240,228,.35) 84%,rgba(246,240,228,0))}
+/* Copy layer spans the full hero width so its inner .wrap is the
+   header's own container: the text's left edge lands exactly on
+   the MEMORIA logo's left edge at 1280 / 1440 / 1600 / 1920px and
+   beyond, with no fixed margin. The illustration stays in the
+   right 55% column, full-bleed to the viewport's right edge. The
+   copy column is capped at 540px and also by the space left of
+   that column (minus the old right inset), so on wide screens the
+   text moves right with the container — closing the empty gap
+   before the diagonal — yet never reaches the illustration:
+   ~480px at 1280, 540px at 1440, ~532px at 1600, ~516px at 1920. */
+.hero-featured .hero-left{grid-column:1/-1;grid-row:1;position:relative;z-index:1;
+  padding:clamp(40px,4.5vw,60px) 0 clamp(44px,5vw,64px);pointer-events:none}
+.hero-featured-wrap{width:100%}
+.hero-featured-copy{pointer-events:auto;
+  max-width:min(540px,calc(45vw - var(--container-inset) - clamp(24px,3.5vw,52px)))}
+.hero-featured .hero-right{grid-column:2;grid-row:1;
+  clip-path:polygon(9% 0,100% 0,100% 100%,0 100%);min-height:0}
 /* Focal point between the commander (left) and the burning Yuan
    ship (right), so both survive the taller desktop crop. */
 .hero-featured .hero-right img{object-position:44% 50%}
 .hero-featured .hero-eyebrow{margin:0 0 12px}
-.hero-featured-meta{font-size:16.5px;font-weight:700;letter-spacing:.04em;color:var(--muted);
-  margin:0 0 24px;font-variant-numeric:tabular-nums}
+/* Historical metadata and reading time share one row, wrapping
+   naturally when the column narrows. */
+.hero-featured-meta{display:flex;flex-wrap:wrap;align-items:center;
+  column-gap:20px;row-gap:6px;font-size:16.5px;font-weight:700;
+  letter-spacing:.04em;color:var(--muted);margin:0 0 24px;
+  font-variant-numeric:tabular-nums}
+.hero-featured-reading{display:inline-flex;align-items:center;gap:7px;
+  font-size:14.5px;font-weight:600;letter-spacing:.01em;color:var(--muted)}
+.hero-featured-reading svg{width:16px;height:16px;color:var(--brick);flex:none}
 .hero.hero-featured h1{font-size:clamp(44px,4.6vw,68px);line-height:1.08;max-width:540px}
 .hero-featured-desc{font-size:18.5px;line-height:1.62;font-weight:500;color:#3d362c;
   margin:22px 0 30px;max-width:520px}
@@ -198,19 +242,23 @@ nav.main + .header-tools{margin-left:0}
 .hero-featured .btn-ghost{background:rgba(251,247,236,.65)}
 .hero-featured .btn-ghost:hover{background:var(--paper)}
 .hero-featured .btn:focus-visible{outline:2.5px solid var(--brick);outline-offset:3px}
-.hero-featured-reading{display:flex;align-items:center;gap:8px;font-size:14.5px;
-  font-weight:600;color:var(--muted);margin:20px 0 0}
-.hero-featured-reading svg{width:17px;height:17px;color:var(--brick)}
-.hero-credit-row.hero-featured-credit{grid-template-columns:minmax(0,45%) minmax(0,55%)}
+/* Caption sits in the header's .wrap container (see markup), so
+   its right edge aligns with the header content's right edge. */
+.hero-credit-row.hero-featured-credit{display:block}
+.hero-credit-row.hero-featured-credit .img-credit{text-align:right;
+  margin:10px 0 0;padding:0}
 @media (max-width:1020px){
-  /* Single column, editorial order: eyebrow, metadata, headline,
-     illustration, description, primary CTA, secondary CTA,
-     reading time. display:contents lifts the copy children into
-     the hero's flex column so the image can sit mid-copy. */
+  /* Single column, editorial order: eyebrow, metadata with the
+     reading time, headline, illustration, description, primary
+     CTA, secondary CTA. display:contents lifts the copy children
+     into the hero's flex column so the image can sit mid-copy.
+     Side padding is the container padding, so the text still
+     aligns with the logo and the caption below. */
   .hero.hero-featured{display:flex;flex-direction:column;min-height:0;
-    --hero-pad-x:clamp(20px,5vw,40px);
+    --hero-pad-x:var(--container-pad);
     padding:34px var(--hero-pad-x) 38px}
-  .hero-featured .hero-left{display:contents}
+  .hero-featured .hero-left,.hero-featured-wrap,.hero-featured-copy{display:contents}
+  .hero-featured .hero-left{pointer-events:auto}
   .hero-featured .hero-eyebrow{order:1;margin-bottom:10px}
   .hero-featured-meta{order:2;margin-bottom:18px}
   .hero.hero-featured h1{order:3;font-size:clamp(38px,10.5vw,54px);line-height:1.12;max-width:640px}
@@ -222,8 +270,6 @@ nav.main + .header-tools{margin-left:0}
   .hero-featured .btn{width:100%;max-width:560px;min-height:54px}
   .hero-featured .btn-brick{order:6}
   .hero-featured .btn-ghost{order:7;margin-top:12px}
-  .hero-featured-reading{order:8;margin-top:18px}
-  .hero-credit-row.hero-featured-credit{grid-template-columns:1fr}
 }
 
 /* Featured Event / Featured Biography strip, On This Day page only,
@@ -1052,21 +1098,24 @@ main[id],section[id],div[id],article[id],figure[id],h2[id],h3[id]{scroll-margin-
        under the header, no text on the image, credit below it. -->
   <div class="hero hero-featured" id="home-hero">
     <div class="hero-left">
-      <p class="kicker hero-eyebrow" id="featuredEyebrow">Câu chuyện nổi bật</p>
-      <p class="hero-featured-meta" id="featuredStoryMeta">Nhà Trần • 1288</p>
-      <h1 id="featuredHeadline">Con sông biết chờ thủy triều</h1>
-      <p class="hero-featured-desc" id="featuredDesc">Vì sao một hạm đội hùng mạnh lại thất bại trên dòng sông mà quân Đại Việt đã biến thành trận địa?</p>
-      <div class="hero-actions">
-        <button class="btn btn-brick" data-featured-open><span id="featuredPrimaryLabel">Đọc câu chuyện</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
-        <button class="btn btn-ghost" data-featured-open="summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="featuredSecondaryLabel">Tóm tắt 60 giây</span></button>
+      <div class="wrap hero-featured-wrap">
+        <div class="hero-featured-copy">
+          <p class="kicker hero-eyebrow" id="featuredEyebrow">Câu chuyện nổi bật</p>
+          <p class="hero-featured-meta"><span id="featuredStoryMeta">Trận Bạch Đằng • 1288</span><span class="hero-featured-reading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="featuredReadingTime">12 phút đọc</span></span></p>
+          <h1 id="featuredHeadline">Con sông biết chờ thủy triều</h1>
+          <p class="hero-featured-desc" id="featuredDesc">Điều gì đã khiến hạm đội nhà Nguyên mắc kẹt giữa những bãi cọc khi thủy triều rút trên sông Bạch Đằng?</p>
+          <div class="hero-actions">
+            <button class="btn btn-brick" data-featured-open><span id="featuredPrimaryLabel">Đọc câu chuyện</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+            <button class="btn btn-ghost" data-featured-open="summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="featuredSecondaryLabel">Tóm tắt 60 giây</span></button>
+          </div>
+        </div>
       </div>
-      <p class="hero-featured-reading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span id="featuredReadingTime">12 phút đọc</span></p>
     </div>
     <div class="hero-right">
       <img id="heroImg" src="assets/asset-33c3f79acee0.webp" alt="Minh họa Trần Hưng Đạo nhìn xuống cửa sông Bạch Đằng năm 1288, thuyền Nguyên mắc cạn và bốc cháy giữa bãi cọc">
     </div>
   </div>
-  <div class="hero-credit-row hero-featured-credit"><p class="img-credit" data-i18n="featuredMeta">Photo Illustration Memoria</p></div>
+  <div class="wrap hero-credit-row hero-featured-credit"><p class="img-credit" data-i18n="featuredMeta">Minh họa tái hiện · Memoria</p></div>
 
   <!-- EDITOR'S PICKS (Britannica History manner): four question-led
        cards chosen by the editors, title-as-link, short summary.
@@ -1522,7 +1571,7 @@ var I18N = {
     pageTitle:"Memoria — Lịch sử Việt Nam, kể lại cho thế giới", navOnThisDay:"Ngày này năm xưa", navWar:"Chiến tranh & Các cuộc xung đột", navTimeline:"Dòng thời gian",
     navPeople:"Nhân vật", navEras:"Thời kỳ", navCollections:"Bộ sưu tập",
     otdEyebrow:"Ngày này năm xưa",
-    featuredCta:"Tìm hiểu thêm", featuredMeta:"Photo Illustration Memoria",
+    featuredCta:"Tìm hiểu thêm", featuredMeta:"Minh họa tái hiện · Memoria",
     featuredEventLabel:"Sự kiện nổi bật", featuredEventTitle:"Bạch Đằng 1288 — Khi thủy triều là vũ khí",
     featuredEventText:"350 năm sau Ngô Quyền, Trần Hưng Đạo dùng lại bãi cọc Bạch Đằng để phá tan thủy quân Nguyên của Ô Mã Nhi. Ngày 9/4/1288, Ô Mã Nhi bị bắt sống — trận đánh khép lại ba cuộc kháng chiến chống Mông–Nguyên.",
     featuredBioLabel:"Nhân vật nổi bật", featuredBioTitle:"Trần Hưng Đạo · 1228–1300",
@@ -1570,7 +1619,7 @@ var I18N = {
     pageTitle:"Memoria — Vietnamese History, Reimagined", navOnThisDay:"On This Day", navWar:"Wars & Conflicts", navTimeline:"Timeline",
     navPeople:"Figures", navEras:"Eras", navCollections:"Collections",
     otdEyebrow:"On This Day",
-    featuredCta:"Read More", featuredMeta:"Photo Illustration Memoria",
+    featuredCta:"Read More", featuredMeta:"Historical illustration · Memoria",
     featuredEventLabel:"Featured Event", featuredEventTitle:"Bạch Đằng 1288 — When the Tide Became a Weapon",
     featuredEventText:"350 years after Ngô Quyền, Trần Hưng Đạo revives the Bạch Đằng stake field to shatter Omar Khan's Yuan fleet. On 9 April 1288 Omar is captured alive — the battle that ends three wars against the Mongol–Yuan invasions.",
     featuredBioLabel:"Featured Biography", featuredBioTitle:"Trần Hưng Đạo · 1228–1300",
@@ -1715,14 +1764,14 @@ var FEATURED_STORY = {
   summaryHash: "bach-dang-1288-summary",
   summaryId: "event-summary",
   copy: {
-    vi: { eyebrow:"Câu chuyện nổi bật", meta:"Nhà Trần • 1288",
+    vi: { eyebrow:"Câu chuyện nổi bật", meta:"Trận Bạch Đằng • 1288",
       headline:"Con sông biết chờ thủy triều",
-      description:"Vì sao một hạm đội hùng mạnh lại thất bại trên dòng sông mà quân Đại Việt đã biến thành trận địa?",
+      description:"Điều gì đã khiến hạm đội nhà Nguyên mắc kẹt giữa những bãi cọc khi thủy triều rút trên sông Bạch Đằng?",
       primaryCta:"Đọc câu chuyện", secondaryCta:"Tóm tắt 60 giây",
       readingTime:"12 phút đọc" },
-    en: { eyebrow:"Featured Story", meta:"Trần Dynasty • 1288",
+    en: { eyebrow:"Featured Story", meta:"Battle of Bạch Đằng • 1288",
       headline:"The River That Waited for the Tide",
-      description:"How did a powerful fleet fall on a river that Đại Việt had transformed into a battlefield?",
+      description:"How did the Yuan fleet become trapped among wooden stakes as the tide receded on the Bạch Đằng River?",
       primaryCta:"Read the story", secondaryCta:"60-second summary",
       readingTime:"12 min read" }
   }
